@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerPulse — Job Application Tracker & Gmail Sync</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Google Identity Services (loads asynchronously without blocking UI) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">CareerPulse</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Application Tracker & Full Gmail Sync</p>
+                </div>
+            </div>
+
+            <!-- Header Actions -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-action="export-csv" title="Export CSV" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Export CSV</span>
+                </button>
+
+                <button type="button" data-action="open-gmail-modal" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400 transition shadow-sm">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                        <path fill="#EA4335" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/>
+                    </svg>
+                    <span>Import from Gmail</span>
+                    <span id="gmailStatusDot" class="w-2 h-2 rounded-full bg-slate-300" title="Not synced yet"></span>
+                </button>
+
+                <button type="button" data-action="open-add-modal" class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 transition shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>Add Application</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- KPI Summary Cards -->
+        <section aria-label="Application Metrics" class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Tracked</span>
+                    <span class="p-2 rounded-lg bg-slate-100 text-slate-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                    </span>
+                </div>
+                <p id="statTotal" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">0</p>
+                <p class="text-xs text-slate-500 mt-1">All submitted roles</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-blue-600">Applied</span>
+                    <span class="p-2 rounded-lg bg-blue-50 text-blue-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                    </span>
+                </div>
+                <p id="statApplied" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">0</p>
+                <p class="text-xs text-slate-500 mt-1">Awaiting company reply</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-600">Responses</span>
+                    <span class="p-2 rounded-lg bg-amber-50 text-amber-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                        </svg>
+                    </span>
+                </div>
+                <p id="statResponse" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">0</p>
+                <p class="text-xs text-slate-500 mt-1">Interviews & assessments</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-rose-600">Rejections</span>
+                    <span class="p-2 rounded-lg bg-rose-50 text-rose-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </span>
+                </div>
+                <p id="statRejection" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">0</p>
+                <p class="text-xs text-slate-500 mt-1">Closed or not selected</p>
+            </div>
+
+            <div class="col-span-2 lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Response Rate</span>
+                    <span class="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                        </svg>
+                    </span>
+                </div>
+                <div class="flex items-baseline gap-2 mt-2">
+                    <p id="statRate" class="text-2xl sm:text-3xl font-bold text-slate-900">0%</p>
+                    <span id="statOfferBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0 Offers</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Active replies + offers</p>
+            </div>
+        </section>
+
+        <!-- Filter Bar, Search, View Switcher & Bulk Actions -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <!-- Status Filter Pills -->
+                <div id="filterPills" class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-action="set-filter" data-filter="ALL" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition">
+                        All <span class="ml-1 opacity-75" data-count="ALL">0</span>
+                    </button>
+                    <button type="button" data-action="set-filter" data-filter="Applied" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                        Applied <span class="ml-1 opacity-75" data-count="Applied">0</span>
+                    </button>
+                    <button type="button" data-action="set-filter" data-filter="Response" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                        Response <span class="ml-1 opacity-75" data-count="Response">0</span>
+                    </button>
+                    <button type="button" data-action="set-filter" data-filter="Offer" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                        Offer <span class="ml-1 opacity-75" data-count="Offer">0</span>
+                    </button>
+                    <button type="button" data-action="set-filter" data-filter="Rejection" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                        Rejection <span class="ml-1 opacity-75" data-count="Rejection">0</span>
+                    </button>
+                </div>
+
+                <!-- Search, View Toggle & Clear -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <div class="relative flex-1 min-w-[200px] sm:w-64">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input id="searchInput" type="text" placeholder="Search company, role, notes..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                    </div>
+
+                    <!-- Table vs Board Switcher -->
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 shrink-0">
+                        <button type="button" id="viewTableBtn" data-action="set-view" data-view="table" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">
+                            Table
+                        </button>
+                        <button type="button" id="viewBoardBtn" data-action="set-view" data-view="board" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                            Board
+                        </button>
+                    </div>
+
+                    <button type="button" data-action="ask-clear-all" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+
+            <!-- Inline Clear Confirmation Banner (Replaces browser confirm()) -->
+            <div id="clearConfirmBanner" class="hidden mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-rose-50/70 px-4 py-2.5 rounded-xl">
+                <span class="text-xs font-medium text-rose-900">Remove all tracked job applications from this browser?</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" data-action="cancel-clear-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">
+                        Cancel
+                    </button>
+                    <button type="button" data-action="confirm-clear-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700">
+                        Yes, Clear All
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Table View -->
+        <section id="tableViewContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <th class="py-3.5 px-4 sm:px-6">Company & Role</th>
+                            <th class="py-3.5 px-4">Status</th>
+                            <th class="py-3.5 px-4 hidden md:table-cell">Date Applied</th>
+                            <th class="py-3.5 px-4 hidden lg:table-cell">Source</th>
+                            <th class="py-3.5 px-4 hidden xl:table-cell">Location / Comp</th>
+                            <th class="py-3.5 px-4 sm:px-6 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applicationsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden py-16 px-6 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                    </svg>
+                </div>
+                <h3 class="text-base font-semibold text-slate-900">No job applications to display</h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
+                    Scan your Gmail inbox for application emails, paste email snippets, or manually add a role you applied to.
+                </p>
+                <div class="mt-5 flex flex-wrap justify-center gap-3">
+                    <button type="button" data-action="open-gmail-modal" class="px-4 py-2 rounded-xl text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+                        Import from Gmail
+                    </button>
+                    <button type="button" data-action="open-add-modal" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                        + Add Job Application
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kanban Board View -->
+        <section id="boardViewContainer" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></section>
+
+    </main>
+
+    <!-- =====================================================================
+         MODAL 1: ADD / EDIT JOB APPLICATION
+    ====================================================================== -->
+    <div id="jobModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 id="jobModalTitle" class="text-lg font-bold text-slate-900">Add Job Application</h2>
+                <button type="button" data-action="close-job-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="jobForm" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="jobIdInput">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="companyInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Company *</label>
+                        <input id="companyInput" type="text" required placeholder="e.g. Stripe" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="roleInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Role Title *</label>
+                        <input id="roleInput" type="text" required placeholder="e.g. Senior Frontend Engineer" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="statusInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Status *</label>
+                        <select id="statusInput" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Applied">Applied</option>
+                            <option value="Response">Response / Interview</option>
+                            <option value="Offer">Offer</option>
+                            <option value="Rejection">Rejection</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="dateInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Date Applied *</label>
+                        <input id="dateInput" type="date" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="locationInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Location / Salary</label>
+                        <input id="locationInput" type="text" placeholder="e.g. Remote • $180k" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="linkInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Job Posting URL</label>
+                        <input id="linkInput" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="notesInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Notes / Email Snippet</label>
+                    <textarea id="notesInput" rows="3" placeholder="Recruiter name, interview rounds, or confirmation details..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+                    <button type="button" data-action="close-job-modal" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+                        Save Application
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: GMAIL IMPORT MODAL (3 TABS)
+    ====================================================================== -->
+    <div id="gmailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24">
+                        <path fill="#EA4335" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/>
+                    </svg>
+                    <h2 class="text-lg font-bold text-slate-900">Import Job Applications from Gmail</h2>
+                </div>
+                <button type="button" data-action="close-gmail-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 3-Tab Navigation -->
+            <div class="px-6 pt-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap gap-4">
+                <button type="button" data-action="switch-gmail-tab" data-tab="oauth" id="tabBtnOAuth" class="gmail-tab-btn pb-3 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 transition">
+                    1. Live Gmail OAuth (Entire Inbox)
+                </button>
+                <button type="button" data-action="switch-gmail-tab" data-tab="paste" id="tabBtnPaste" class="gmail-tab-btn pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+                    2. Paste Email Snippets
+                </button>
+                <button type="button" data-action="switch-gmail-tab" data-tab="demo" id="tabBtnDemo" class="gmail-tab-btn pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+                    3. Sample Inbox Scan Demo
+                </button>
+            </div>
+
+            <div class="p-6 max-h-[78vh] overflow-y-auto space-y-5">
+
+                <!-- TAB 1: LIVE GMAIL OAUTH (FULL INBOX HISTORY) -->
+                <div id="tabPanelOAuth" class="gmail-tab-panel space-y-4">
+                    <div class="p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-100 text-xs text-indigo-950 space-y-1">
+                        <p class="font-semibold">Full Inbox History Scanner (Read-Only)</p>
+                        <p class="text-indigo-900/80">
+                            Scans your entire Gmail history using <code>gmail.readonly</code> across keywords like <em>"thank you for applying"</em>, <em>"thankyou for your interest"</em>, <em>"application received"</em>, interviews, rejections, and 15+ ATS platforms.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label for="googleClientIdInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Google OAuth Client ID</label>
+                            <input id="googleClientIdInput" type="text" placeholder="1234567890-abcdefg.apps.googleusercontent.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label for="gmailDateRangeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Date Range</label>
+                            <select id="gmailDateRangeSelect" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="ALL" selected>All Time (Entire Inbox)</option>
+                                <option value="1Y">Last 1 Year</option>
+                                <option value="6M">Last 6 Months</option>
+                                <option value="90D">Last 90 Days</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="gmailQueryTextarea" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Gmail Search Query</label>
+                            <button type="button" data-action="reset-gmail-query" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Reset Default</button>
+                        </div>
+                        <textarea id="gmailQueryTextarea" rows="3" class="w-full p-3 text-xs font-mono border border-slate-300 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+
+                    <!-- Live Scan Progress Box -->
+                    <div id="oauthProgressContainer" class="hidden p-4 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="oauthProgressText" class="text-xs font-semibold text-indigo-950">Initializing scan...</span>
+                            <button type="button" data-action="cancel-oauth-scan" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 transition">
+                                Cancel Scan
+                            </button>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-indigo-200 overflow-hidden">
+                            <div id="oauthProgressBar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 5%"></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] text-indigo-800">
+                            <span id="oauthScannedCount">Emails checked: 0</span>
+                            <span id="oauthFoundCount">Matches found: 0</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="button" id="startOAuthScanBtn" data-action="start-oauth-scan" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+                            Connect & Scan Entire Inbox
+                        </button>
+                        <span id="oauthStatusMessage" class="text-xs text-slate-500"></span>
+                    </div>
+                </div>
+
+                <!-- TAB 2: PASTE EMAIL SNIPPETS -->
+                <div id="tabPanelPaste" class="gmail-tab-panel hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label for="pasteEmailsTextarea" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            Paste Job Emails (Separate multiple emails with <code>---</code>)
+                        </label>
+                    </div>
+                    <textarea id="pasteEmailsTextarea" rows="7" class="w-full p-3.5 text-xs font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">Subject: Thank you for applying to Senior Product Designer at Figma
+Hi Alex, thank you for your interest in Figma. We have received your application for the Senior Product Designer position and our team will review it shortly.
+---
+Subject: Interview Invitation — Staff Frontend Engineer at Linear
+Hi Alex, we were impressed with your background and would love to schedule an interview with our engineering lead next week.
+---
+Subject: Update on your application at Netflix
+Thank you for applying to Full Stack Engineer at Netflix. Unfortunately, we have decided not to move forward with your candidacy at this time.</textarea>
+                    <div class="flex justify-end">
+                        <button type="button" data-action="parse-pasted-emails" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+                            Scan & Preview Emails
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 3: SAMPLE INBOX SCAN DEMO -->
+                <div id="tabPanelDemo" class="gmail-tab-panel hidden space-y-4">
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <h3 class="text-sm font-bold text-slate-900">Instant Demo Inbox Scan</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Test how CareerPulse automatically detects companies, role titles, and statuses (<strong>Applied</strong>, <strong>Response</strong>, <strong>Rejection</strong>, <strong>Offer</strong>) from 6 realistic recruiter & ATS emails without needing an OAuth setup.
+                        </p>
+                        <button type="button" data-action="run-demo-scan" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+                            Run Demo Scan (6 Emails)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SHARED DETECTED EMAILS REVIEW LIST -->
+                <div id="detectedReviewContainer" class="hidden space-y-3 pt-4 border-t border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">
+                                Detected Applications (<span id="detectedTotalCount">0</span>)
+                            </h3>
+                            <p class="text-xs text-slate-500">Review or adjust statuses before importing into your dashboard.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" data-action="toggle-all-detected" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                                Toggle All
+                            </button>
+                            <button type="button" data-action="import-selected-detected" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+                                Import Selected
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="detectedCardsList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Storage keys
+            const STORAGE_KEY = 'careerpulse_apps_v2';
+            const CLIENT_ID_KEY = 'careerpulse_oauth_client_id';
+
+            // Application State
+            let applications = [];
+            let currentFilter = 'ALL';
+            let searchQuery = '';
+            let viewMode = 'table';
+            let detectedCandidates = [];
+            let activeAbortController = null;
+
+            // Comprehensive Gmail query covering confirmations, interest, interviews, rejections, offers & ATS senders
+            const DEFAULT_GMAIL_QUERY = [
+                '(' +
+  '"thank you for applying" OR "thankyou for applying" OR "thanks for applying" OR ' +
+  '"thank you for your interest" OR "thankyou for your interest" OR "thanks for your interest" OR ' +
+  '"application received" OR "we received your application" OR "application has been received" OR ' +
+  '"your application to" OR "your application for" OR "application status" OR "application update" OR ' +
+  '"interview invitation" OR "schedule an interview" OR "coding challenge" OR "take-home" OR ' +
+  '"not moving forward" OR "move forward with other" OR "other candidates" OR "regret to inform" OR ' +
+  '"offer letter" OR "pleased to offer" OR ' +
+  'from:greenhouse.io OR from:lever.co OR from:myworkdayjobs.com OR from:ashbyhq.com OR ' +
+  'from:icims.com OR from:smartrecruiters.com OR from:jobvite.com OR from:breezy.hr OR ' +
+  'from:recruitee.com OR from:rippling.com OR from:taleo.net OR from:successfactors.com OR from:workable.com' +
+  ') ' +
+  '-"job alert" -"jobs you might" -"recommended jobs" -"new jobs in" -"similar jobs" ' +
+  '-"jobs matching" -"top job picks" -"be an early applicant" -"are hiring" ' +
+  '-"unsubscribe from job" -"view all jobs"']
+
+            // Helper: YYYY-MM-DD date offset from today
+            function getRelativeDate(offsetDays) {
+                const d = new Date();
+                d.setDate(d.getDate() + offsetDays);
+                return d.toISOString().split('T')[0];
+            }
+
+            // Sample emails for Tab 3 Demo Scan
+            const SAMPLE_DEMO_EMAILS = [
+                {
+                    from: 'Greenhouse <no-reply@greenhouse.io>',
+                    subject: 'Thank you for applying to Senior Frontend Engineer at Anthropic',
+                    snippet: 'We have received your application for Senior Frontend Engineer at Anthropic. Our recruiting team will review your qualifications.',
+                    date: getRelativeDate(-2)
+                },
+                {
+                    from: 'Linear Recruiting <talent@linear.app>',
+                    subject: 'Interview Invitation — Product Engineer at Linear',
+                    snippet: 'Hi! Thank you for your interest in Linear. We would love to schedule an interview with our engineering team next week.',
+                    date: getRelativeDate(-1)
+                },
+                {
+                    from: 'Stripe Talent <no-reply@stripe.com>',
+                    subject: 'Update on your application for Full Stack Engineer at Stripe',
+                    snippet: 'Thankyou for your interest in Stripe. Unfortunately, we have decided not to move forward with your application at this time.',
+                    date: getRelativeDate(-4)
+                },
+                {
+                    from: 'Vercel Careers <jobs@vercel.com>',
+                    subject: 'Application received: Design Engineer at Vercel',
+                    snippet: 'Thanks for applying to Design Engineer at Vercel! We appreciate your interest in joining our team.',
+                    date: getRelativeDate(0)
+                },
+                {
+                    from: 'Figma Recruiting <careers@figma.com>',
+                    subject: 'Coding Challenge & Next Steps for Staff UI Engineer at Figma',
+                    snippet: 'We reviewed your application for Staff UI Engineer at Figma and would like to invite you to complete a short assessment.',
+                    date: getRelativeDate(-3)
+                },
+                {
+                    from: 'Datadog Talent <recruiting@datadoghq.com>',
+                    subject: 'Formal Offer Letter — Senior Web Engineer at Datadog',
+                    snippet: 'Congratulations! We are pleased to offer you the position of Senior Web Engineer at Datadog.',
+                    date: getRelativeDate(0)
+                }
+            ];
+
+            // Escape HTML safely
+            function escapeHtml(value) {
+                if (value === null || value === undefined) return '';
+                return String(value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatDisplayDate(isoStr) {
+                if (!isoStr) return '—';
+                const parts = isoStr.split('-');
+                if (parts.length !== 3) return isoStr;
+                const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                if (isNaN(dt.getTime())) return isoStr;
+                return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            }
+
+            function generateId() {
+                if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+                    return crypto.randomUUID();
+                }
+                return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+            }
+
+            // Toast notification helper
+            function showToast(message) {
+                const container = document.getElementById('toastContainer');
+                if (!container) return;
+                const el = document.createElement('div');
+                el.className = 'pointer-events-auto bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-opacity duration-300';
+                el.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span>' + escapeHtml(message) + '</span>';
+                container.appendChild(el);
+                setTimeout(function () {
+                    el.classList.add('opacity-0');
+                    setTimeout(function () {
+                        el.remove();
+                    }, 300);
+                }, 3200);
+            }
+
+            // Load & Save Persistence
+            function loadApplications() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw !== null) {
+                        applications = JSON.parse(raw);
+                    } else {
+                        // Seed 4 starter applications on very first visit
+                        applications = [
+                            {
+                                id: generateId(),
+                                company: 'OpenAI',
+                                role: 'Frontend Systems Engineer',
+                                status: 'Response',
+                                dateApplied: getRelativeDate(-5),
+                                source: 'Gmail Sync',
+                                location: 'San Francisco, CA',
+                                link: 'https://openai.com/careers',
+                                notes: 'Recruiter invited for technical screen.'
+                            },
+                            {
+                                id: generateId(),
+                                company: 'Notion',
+                                role: 'Product Engineer',
+                                status: 'Applied',
+                                dateApplied: getRelativeDate(-2),
+                                source: 'Manual',
+                                location: 'Hybrid • $190k',
+                                link: 'https://notion.so/careers',
+                                notes: 'Applied via company careers page.'
+                            },
+                            {
+                                id: generateId(),
+                                company: 'Stripe',
+                                role: 'Full Stack Software Engineer',
+                                status: 'Offer',
+                                dateApplied: getRelativeDate(-14),
+                                source: 'Gmail Sync',
+                                location: 'Remote • $210k',
+                                link: 'https://stripe.com/jobs',
+                                notes: 'Final loop completed; offer received.'
+                            },
+                            {
+                                id: generateId(),
+                                company: 'Airbnb',
+                                role: 'Senior UI Engineer',
+                                status: 'Rejection',
+                                dateApplied: getRelativeDate(-9),
+                                source: 'Gmail Sync',
+                                location: 'Remote',
+                                link: '',
+                                notes: 'Automated update: position filled.'
+                            }
+                        ];
+                        saveApplications();
+                    }
+                } catch (err) {
+                    console.error('Error loading applications:', err);
+                    applications = [];
+                }
+            }
+
+            function saveApplications() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(applications));
+                } catch (err) {
+                    console.error('Error saving applications:', err);
+                }
+            }
+
+            /**
+             * =========================================================================
+             * SMART EMAIL CLASSIFIER & EXTRACTOR (Safe RegExp constructors, no literals)
+             * =========================================================================
+             */
+            function classifyAndParseEmail(emailObj) {
+                const subject = (emailObj.subject || '').trim();
+                const snippet = (emailObj.snippet || '').trim();
+                const from = (emailObj.from || '').trim();
+                const date = emailObj.date || getRelativeDate(0);
+                const lower = (subject + ' ' + snippet).toLowerCase();
+
+                // 1. Classify Status
+                let status = 'Applied';
+                const offerTerms = ['offer letter', 'pleased to offer', 'extending an offer', 'formal offer', 'job offer', 'welcome to the team'];
+                const rejectionTerms = [
+                    'unfortunately', 'not move forward', 'not to move forward', 'not moving forward',
+                    'not be proceeding', 'regret to inform', 'other candidates', 'position has been filled',
+                    'not selected', 'will not be advancing', 'decided not to proceed', 'pursuing other'
+                ];
+                const responseTerms = [
+                    'interview', 'schedule a chat', 'schedule a call', 'schedule an interview', 'next steps',
+                    'availability', 'technical screen', 'phone screen', 'hiring manager', 'would love to connect',
+                    'assessment', 'coding challenge', 'take-home', 'recruiter screen'
+                ];
+
+                if (offerTerms.some(function (k) { return lower.includes(k); })) {
+                    status = 'Offer';
+                } else if (rejectionTerms.some(function (k) { return lower.includes(k); })) {
+                    status = 'Rejection';
+                } else if (responseTerms.some(function (k) { return lower.includes(k); })) {
+                    status = 'Response';
+                }
+
+                // 2. Extract Company Name
+                let company = '';
+                const atsList = [
+                    'greenhouse', 'lever', 'myworkday', 'myworkdayjobs', 'workday', 'ashbyhq', 'ashby',
+                    'icims', 'smartrecruiters', 'jobvite', 'breezy', 'bamboohr', 'recruitee', 'taleo',
+                    'successfactors', 'rippling', 'dover', 'wellfound', 'linkedin', 'indeed', 'ziprecruiter',
+                    'glassdoor', 'workable', 'handshake', 'no-reply', 'noreply', 'notifications', 'gmail', 'yahoo', 'outlook'
+                ];
+
+                // Check From header display name first (e.g., "Stripe Talent <...>" or "Linear via Greenhouse <...>")
+                if (from) {
+                    const angleIdx = from.indexOf('<');
+                    if (angleIdx > 0) {
+                        let senderName = from.slice(0, angleIdx).replace(/"/g, '').trim();
+                        const viaIdx = senderName.toLowerCase().indexOf(' via ');
+                        if (viaIdx > 0) {
+                            senderName = senderName.slice(0, viaIdx).trim();
+                        }
+                        senderName = senderName
+                            .replace(new RegExp('\\b(Careers|Recruiting|Talent Acquisition|Talent|Hiring Team|Jobs|HR|Team)\\b', 'gi'), '')
+                            .trim();
+                        if (senderName.length >= 2 && senderName.length <= 35 && !atsList.includes(senderName.toLowerCase())) {
+                            company = senderName;
+                        }
+                    }
+                }
+
+                // Check Subject / Snippet phrases ("applying to Acme", "interest in Acme", "at Acme")
+                if (!company) {
+                    const fullText = subject + ' ' + snippet;
+                    const phraseRegex = new RegExp('(?:applying to|application (?:to|with|at|for)|interest in|role at|position at|careers at)\\s+([A-Z][A-Za-z0-9&.\\- ]{1,30}?)(?=[.,!?\\n\\-:|]|\\s+(?:for|on|team|and|we|is|has|to|role|position|as)\\b|$)', 'i');
+                    const match = fullText.match(phraseRegex);
+                    if (match && match[1]) {
+                        const cand = match[1].trim();
+                        const ignoreWords = ['the', 'a', 'an', 'our', 'your', 'this', 'that', 'role', 'position', 'job', 'senior', 'staff', 'software', 'engineer'];
+                        if (!ignoreWords.includes(cand.toLowerCase())) {
+                            company = cand;
+                        }
+                    }
+                }
+
+                // Fallback to email sender domain
+                if (!company && from) {
+                    const atIdx = from.indexOf('@');
+                    if (atIdx !== -1) {
+                        const afterAt = from.slice(atIdx + 1);
+                        const dotIdx = afterAt.indexOf('.');
+                        if (dotIdx > 0) {
+                            const dom = afterAt.slice(0, dotIdx).toLowerCase();
+                            if (!atsList.includes(dom)) {
+                                company = dom.charAt(0).toUpperCase() + dom.slice(1);
+                            }
+                        }
+                    }
+                }
+
+                if (!company) company = 'Unknown Company';
+
+                // 3. Extract Role Title
+                let role = '';
+                const roleRegex = new RegExp('(?:for the|for|role:|position:|invitation:|received:|steps for|application to|application for)\\s+((?:Senior|Sr\\.?|Staff|Lead|Principal|Junior|Jr\\.?|Associate|Full[- ]Stack|Frontend|Front[- ]End|Backend|Back[- ]End|Software|Product|Design|Data|Machine Learning|ML|AI|Cloud|DevOps|Security|QA|Mobile|iOS|Android|Engineering|Web|Marketing|Sales|Operations|Customer|Account|Project|Program)[A-Za-z0-9(),\\- ]{2,48}?)(?=\\s+(?:at|with|role|position|in|team)\\b|[.,!?\\n\\-:|]|$)', 'i');
+                const roleMatch = (subject + ' ' + snippet).match(roleRegex);
+                if (roleMatch && roleMatch[1]) {
+                    role = roleMatch[1].trim();
+                }
+                if (!role) role = 'Applied Role';
+
+                return {
+                    id: generateId(),
+                    company: company,
+                    role: role,
+                    status: status,
+                    dateApplied: date,
+                    source: 'Gmail Sync',
+                    location: '',
+                    link: '',
+                    notes: (subject + (snippet ? ' — ' + snippet.slice(0, 140) : '')).trim(),
+                    selected: true
+                };
+            }
+
+            /**
+             * =========================================================================
+             * RENDERING: METRICS, FILTERS, TABLE VIEW & KANBAN BOARD VIEW
+             * =========================================================================
+             */
+            function getStatusBadgeStyle(status) {
+                if (status === 'Applied') return 'bg-blue-50 text-blue-700 border-blue-200 focus:ring-blue-500';
+                if (status === 'Response') return 'bg-amber-50 text-amber-800 border-amber-200 focus:ring-amber-500';
+                if (status === 'Offer') return 'bg-emerald-50 text-emerald-700 border-emerald-200 focus:ring-emerald-500';
+                if (status === 'Rejection') return 'bg-rose-50 text-rose-700 border-rose-200 focus:ring-rose-500';
+                return 'bg-slate-100 text-slate-700 border-slate-200';
+            }
+
+            function renderAll() {
+                renderMetrics();
+                renderFilterCounts();
+                renderApplications();
+            }
+
+            function renderMetrics() {
+                const total = applications.length;
+                const applied = applications.filter(function (a) { return a.status === 'Applied'; }).length;
+                const responses = applications.filter(function (a) { return a.status === 'Response'; }).length;
+                const rejections = applications.filter(function (a) { return a.status === 'Rejection'; }).length;
+                const offers = applications.filter(function (a) { return a.status === 'Offer'; }).length;
+                const rate = total > 0 ? Math.round(((responses + offers) / total) * 100) : 0;
+
+                document.getElementById('statTotal').textContent = String(total);
+                document.getElementById('statApplied').textContent = String(applied);
+                document.getElementById('statResponse').textContent = String(responses);
+                document.getElementById('statRejection').textContent = String(rejections);
+                document.getElementById('statRate').textContent = rate + '%';
+                document.getElementById('statOfferBadge').textContent = offers + (offers === 1 ? ' Offer' : ' Offers');
+            }
+
+            function renderFilterCounts() {
+                const counts = {
+                    ALL: applications.length,
+                    Applied: applications.filter(function (a) { return a.status === 'Applied'; }).length,
+                    Response: applications.filter(function (a) { return a.status === 'Response'; }).length,
+                    Offer: applications.filter(function (a) { return a.status === 'Offer'; }).length,
+                    Rejection: applications.filter(function (a) { return a.status === 'Rejection'; }).length
+                };
+                document.querySelectorAll('[data-count]').forEach(function (el) {
+                    const key = el.getAttribute('data-count');
+                    el.textContent = String(counts[key] || 0);
+                });
+            }
+
+            function getFilteredApplications() {
+                const q = searchQuery.toLowerCase();
+                return applications
+                    .filter(function (app) {
+                        if (currentFilter !== 'ALL' && app.status !== currentFilter) return false;
+                        if (!q) return true;
+                        return (
+                            app.company.toLowerCase().includes(q) ||
+                            app.role.toLowerCase().includes(q) ||
+                            (app.notes && app.notes.toLowerCase().includes(q)) ||
+                            (app.location && app.location.toLowerCase().includes(q))
+                        );
+                    })
+                    .sort(function (a, b) {
+                        return new Date(b.dateApplied) - new Date(a.dateApplied);
+                    });
+            }
+
+            function buildStatusSelectHtml(app, extraClasses) {
+                const style = getStatusBadgeStyle(app.status);
+                const opts = ['Applied', 'Response', 'Offer', 'Rejection'].map(function (st) {
+                    const sel = app.status === st ? ' selected' : '';
+                    return '<option value="' + st + '"' + sel + '>' + st + '</option>';
+                }).join('');
+                return '<select data-action="change-app-status" data-id="' + escapeHtml(app.id) + '" class="' + extraClasses + ' border cursor-pointer focus:outline-none focus:ring-2 transition ' + style + '">' + opts + '</select>';
+            }
+
+            function renderApplications() {
+                const filtered = getFilteredApplications();
+                const tableContainer = document.getElementById('tableViewContainer');
+                const boardContainer = document.getElementById('boardViewContainer');
+                const tbody = document.getElementById('applicationsTableBody');
+                const emptyState = document.getElementById('emptyState');
+
+                if (viewMode === 'table') {
+                    tableContainer.classList.remove('hidden');
+                    boardContainer.classList.add('hidden');
+
+                    if (filtered.length === 0) {
+                        tbody.innerHTML = '';
+                        emptyState.classList.remove('hidden');
+                        return;
+                    }
+
+                    emptyState.classList.add('hidden');
+                    tbody.innerHTML = filtered.map(function (app) {
+                        const initial = escapeHtml(app.company.charAt(0).toUpperCase() || '?');
+                        const isGmail = app.source === 'Gmail Sync';
+                        const linkHtml = app.link
+                            ? '<a href="' + escapeHtml(app.link) + '" target="_blank" rel="noopener noreferrer" title="Open Job URL" class="text-slate-400 hover:text-indigo-600 transition"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>'
+                            : '';
+                        const notesHtml = app.notes
+                            ? '<p class="text-xs text-slate-400 truncate max-w-xs sm:max-w-md mt-0.5">' + escapeHtml(app.notes) + '</p>'
+                            : '';
+                        const sourceHtml = isGmail
+                            ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-100"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Gmail Sync</span>'
+                            : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600">Manual</span>';
+
+                        return (
+                            '<tr class="hover:bg-slate-50/80 transition">' +
+                                '<td class="py-4 px-4 sm:px-6">' +
+                                    '<div class="flex items-start gap-3">' +
+                                        '<div class="w-9 h-9 rounded-xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">' + initial + '</div>' +
+                                        '<div class="min-w-0">' +
+                                            '<div class="flex items-center gap-2">' +
+                                                '<span class="font-semibold text-slate-900 truncate">' + escapeHtml(app.company) + '</span>' +
+                                                linkHtml +
+                                            '</div>' +
+                                            '<p class="text-slate-600 text-xs sm:text-sm truncate">' + escapeHtml(app.role) + '</p>' +
+                                            notesHtml +
+                                        '</div>' +
+                                    '</div>' +
+                                '</td>' +
+                                '<td class="py-4 px-4">' + buildStatusSelectHtml(app, 'text-xs font-semibold px-2.5 py-1.5 rounded-xl') + '</td>' +
+                                '<td class="py-4 px-4 text-xs text-slate-600 hidden md:table-cell whitespace-nowrap">' + formatDisplayDate(app.dateApplied) + '</td>' +
+                                '<td class="py-4 px-4 hidden lg:table-cell">' + sourceHtml + '</td>' +
+                                '<td class="py-4 px-4 text-xs text-slate-500 hidden xl:table-cell">' + escapeHtml(app.location || '—') + '</td>' +
+                                '<td class="py-4 px-4 sm:px-6 text-right whitespace-nowrap">' +
+                                    '<div class="inline-flex items-center gap-1">' +
+                                        '<button type="button" data-action="edit-app" data-id="' + escapeHtml(app.id) + '" title="Edit" class="p-2 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">' +
+                                            '<svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>' +
+                                        '</button>' +
+                                        '<button type="button" data-action="delete-app" data-id="' + escapeHtml(app.id) + '" title="Delete" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">' +
+                                            '<svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>' +
+                                        '</button>' +
+                                    '</div>' +
+                                '</td>' +
+                            '</tr>'
+                        );
+                    }).join('');
+                } else {
+                    tableContainer.classList.add('hidden');
+                    boardContainer.classList.remove('hidden');
+
+                    const columns = [
+                        { key: 'Applied', label: 'Applied', accent: 'border-t-blue-500', badge: 'bg-blue-50 text-blue-700' },
+                        { key: 'Response', label: 'Response / Interview', accent: 'border-t-amber-500', badge: 'bg-amber-50 text-amber-800' },
+                        { key: 'Offer', label: 'Offer', accent: 'border-t-emerald-500', badge: 'bg-emerald-50 text-emerald-700' },
+                        { key: 'Rejection', label: 'Rejection', accent: 'border-t-rose-500', badge: 'bg-rose-50 text-rose-700' }
+                    ];
+
+                    boardContainer.innerHTML = columns.map(function (col) {
+                        const items = filtered.filter(function (item) { return item.status === col.key; });
+                        const cardsHtml = items.length === 0
+                            ? '<div class="border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-400">No applications</div>'
+                            : items.map(function (app) {
+                                return (
+                                    '<div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs hover:shadow-md transition space-y-2.5">' +
+                                        '<div class="flex items-start justify-between gap-2">' +
+                                            '<div class="min-w-0">' +
+                                                '<h4 class="text-sm font-bold text-slate-900 truncate">' + escapeHtml(app.company) + '</h4>' +
+                                                '<p class="text-xs text-slate-600 truncate">' + escapeHtml(app.role) + '</p>' +
+                                            '</div>' +
+                                            '<button type="button" data-action="edit-app" data-id="' + escapeHtml(app.id) + '" class="text-slate-400 hover:text-indigo-600 p-1 shrink-0">' +
+                                                '<svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>' +
+                                            '</button>' +
+                                        '</div>' +
+                                        (app.notes ? '<p class="text-xs text-slate-500 line-clamp-2">' + escapeHtml(app.notes) + '</p>' : '') +
+                                        '<div class="flex items-center justify-between pt-2 border-t border-slate-100">' +
+                                            '<span class="text-[11px] text-slate-400">' + formatDisplayDate(app.dateApplied) + '</span>' +
+                                            buildStatusSelectHtml(app, 'text-[11px] font-semibold px-2 py-1 rounded-lg') +
+                                        '</div>' +
+                                    '</div>'
+                                );
+                            }).join('');
+
+                        return (
+                            '<div class="bg-slate-100/80 rounded-2xl border border-slate-200 border-t-4 ' + col.accent + ' p-3.5 flex flex-col gap-3 min-h-[320px]">' +
+                                '<div class="flex items-center justify-between px-1">' +
+                                    '<h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">' + col.label + '</h3>' +
+                                    '<span class="text-xs font-bold px-2 py-0.5 rounded-full ' + col.badge + '">' + items.length + '</span>' +
+                                '</div>' +
+                                '<div class="space-y-2.5 flex-1">' + cardsHtml + '</div>' +
+                            '</div>'
+                        );
+                    }).join('');
+                }
+            }
+
+            /**
+             * =========================================================================
+             * MODALS & GMAIL DETECTED REVIEW LIST
+             * =========================================================================
+             */
+            function openAddModal() {
+                document.getElementById('jobModalTitle').textContent = 'Add Job Application';
+                document.getElementById('jobForm').reset();
+                document.getElementById('jobIdInput').value = '';
+                document.getElementById('dateInput').value = getRelativeDate(0);
+                document.getElementById('statusInput').value = 'Applied';
+                const modal = document.getElementById('jobModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            function openEditModal(id) {
+                const app = applications.find(function (a) { return a.id === id; });
+                if (!app) return;
+                document.getElementById('jobModalTitle').textContent = 'Edit Job Application';
+                document.getElementById('jobIdInput').value = app.id;
+                document.getElementById('companyInput').value = app.company;
+                document.getElementById('roleInput').value = app.role;
+                document.getElementById('statusInput').value = app.status;
+                document.getElementById('dateInput').value = app.dateApplied;
+                document.getElementById('locationInput').value = app.location || '';
+                document.getElementById('linkInput').value = app.link || '';
+                document.getElementById('notesInput').value = app.notes || '';
+                const modal = document.getElementById('jobModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            function closeJobModal() {
+                const modal = document.getElementById('jobModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            function openGmailModal() {
+                try {
+                    const savedId = localStorage.getItem(CLIENT_ID_KEY);
+                    if (savedId) {
+                        document.getElementById('googleClientIdInput').value = savedId;
+                    }
+                } catch (e) {}
+                const queryBox = document.getElementById('gmailQueryTextarea');
+                if (!queryBox.value.trim()) {
+                    queryBox.value = DEFAULT_GMAIL_QUERY;
+                }
+                const modal = document.getElementById('gmailModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            function closeGmailModal() {
+                const modal = document.getElementById('gmailModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            function switchGmailTab(tabKey) {
+                const tabs = [
+                    { key: 'oauth', btnId: 'tabBtnOAuth', panelId: 'tabPanelOAuth' },
+                    { key: 'paste', btnId: 'tabBtnPaste', panelId: 'tabPanelPaste' },
+                    { key: 'demo', btnId: 'tabBtnDemo', panelId: 'tabPanelDemo' }
+                ];
+                tabs.forEach(function (t) {
+                    const btn = document.getElementById(t.btnId);
+                    const panel = document.getElementById(t.panelId);
+                    if (t.key === tabKey) {
+                        btn.className = 'gmail-tab-btn pb-3 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 transition';
+                        panel.classList.remove('hidden');
+                    } else {
+                        btn.className = 'gmail-tab-btn pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+                        panel.classList.add('hidden');
+                    }
+                });
+            }
+
+            function renderDetectedList() {
+                const container = document.getElementById('detectedReviewContainer');
+                const listEl = document.getElementById('detectedCardsList');
+                const countEl = document.getElementById('detectedTotalCount');
+
+                if (detectedCandidates.length === 0) {
+                    container.classList.add('hidden');
+                    return;
+                }
+
+                container.classList.remove('hidden');
+                countEl.textContent = String(detectedCandidates.length);
+
+                listEl.innerHTML = detectedCandidates.map(function (item, idx) {
+                    const style = getStatusBadgeStyle(item.status);
+                    const opts = ['Applied', 'Response', 'Offer', 'Rejection'].map(function (st) {
+                        return '<option value="' + st + '"' + (item.status === st ? ' selected' : '') + '>' + st + '</option>';
+                    }).join('');
+
+                    return (
+                        '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+                            '<label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">' +
+                                '<input type="checkbox" data-action="toggle-detected-item" data-index="' + idx + '"' + (item.selected ? ' checked' : '') + ' class="mt-1 rounded text-indigo-600 focus:ring-indigo-500">' +
+                                '<div class="min-w-0">' +
+                                    '<div class="flex items-center gap-2">' +
+                                        '<span class="text-sm font-bold text-slate-900 truncate">' + escapeHtml(item.company) + '</span>' +
+                                        '<span class="text-xs text-slate-400 shrink-0">• ' + escapeHtml(item.dateApplied) + '</span>' +
+                                    '</div>' +
+                                    '<p class="text-xs font-medium text-slate-700 truncate">' + escapeHtml(item.role) + '</p>' +
+                                    '<p class="text-[11px] text-slate-500 truncate mt-0.5">' + escapeHtml(item.notes) + '</p>' +
+                                '</div>' +
+                            '</label>' +
+                            '<select data-action="change-detected-status" data-index="' + idx + '" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl border shrink-0 ' + style + '">' +
+                                opts +
+                            '</select>' +
+                        '</div>'
+                    );
+                }).join('');
+            }
+
+            function importSelectedCandidates() {
+                const chosen = detectedCandidates.filter(function (c) { return c.selected; });
+                if (chosen.length === 0) {
+                    showToast('Select at least one detected email to import');
+                    return;
+                }
+
+                // Rank statuses so a newer Response/Rejection/Offer upgrades an earlier Applied confirmation
+                const rank = { 'Applied': 1, 'Response': 2, 'Rejection': 3, 'Offer': 4 };
+                let added = 0;
+                let updated = 0;
+
+                const chronological = chosen.slice().sort(function (a, b) {
+                    return new Date(a.dateApplied) - new Date(b.dateApplied);
+                });
+
+                chronological.forEach(function (item) {
+                    const existingIdx = applications.findIndex(function (a) {
+                        const sameCompany = a.company.toLowerCase() === item.company.toLowerCase();
+                        const sameRole = a.role.toLowerCase() === item.role.toLowerCase() || item.role === 'Applied Role' || a.role === 'Applied Role';
+                        return sameCompany && sameRole;
+                    });
+
+                    if (existingIdx !== -1) {
+                        const curr = applications[existingIdx];
+                        if (item.role !== 'Applied Role' && curr.role === 'Applied Role') {
+                            curr.role = item.role;
+                        }
+                        if ((rank[item.status] || 0) >= (rank[curr.status] || 0)) {
+                            curr.status = item.status;
+                            curr.notes = item.notes;
+                        }
+                        updated++;
+                    } else {
+                        applications.unshift({
+                            id: generateId(),
+                            company: item.company,
+                            role: item.role,
+                            status: item.status,
+                            dateApplied: item.dateApplied,
+                            source: 'Gmail Sync',
+                            location: '',
+                            link: '',
+                            notes: item.notes
+                        });
+                        added++;
+                    }
+                });
+
+                saveApplications();
+                renderAll();
+                detectedCandidates = [];
+                document.getElementById('detectedReviewContainer').classList.add('hidden');
+                closeGmailModal();
+
+                const parts = [];
+                if (added > 0) parts.push('imported ' + added + ' new');
+                if (updated > 0) parts.push('updated ' + updated + ' existing');
+                showToast('Gmail Sync: ' + parts.join(', '));
+            }
+
+            /**
+             * =========================================================================
+             * LIVE GMAIL OAUTH 2.0 FULL INBOX PAGINATION SCANNER
+             * =========================================================================
+             */
+            function startLiveGmailOAuthScan() {
+                const clientId = document.getElementById('googleClientIdInput').value.trim();
+                const statusEl = document.getElementById('oauthStatusMessage');
+
+                if (!clientId) {
+                    statusEl.textContent = 'Enter your Google OAuth Client ID first.';
+                    statusEl.className = 'text-xs text-rose-600 font-semibold';
+                    return;
+                }
+
+                try {
+                    localStorage.setItem(CLIENT_ID_KEY, clientId);
+                } catch (e) {}
+
+                if (typeof window.google === 'undefined' || !window.google.accounts || !window.google.accounts.oauth2) {
+                    statusEl.textContent = 'Google Identity script not available in this environment. Use Tab 2 or Tab 3, or run on localhost.';
+                    statusEl.className = 'text-xs text-amber-700 font-medium';
+                    return;
+                }
+
+                const baseQuery = document.getElementById('gmailQueryTextarea').value.trim() || DEFAULT_GMAIL_QUERY;
+                const rangeVal = document.getElementById('gmailDateRangeSelect').value;
+                let finalQuery = baseQuery;
+                if (rangeVal === '1Y') finalQuery += ' newer_than:1y';
+                else if (rangeVal === '6M') finalQuery += ' newer_than:6m';
+                else if (rangeVal === '90D') finalQuery += ' newer_than:90d';
+
+                try {
+                    statusEl.textContent = 'Requesting Gmail read-only permission...';
+                    statusEl.className = 'text-xs text-indigo-600 font-medium';
+
+                    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+                        client_id: clientId,
+                        scope: 'https://www.googleapis.com/auth/gmail.readonly',
+                        callback: function (resp) {
+                            if (resp.error) {
+                                statusEl.textContent = 'OAuth Error: ' + resp.error;
+                                statusEl.className = 'text-xs text-rose-600 font-semibold';
+                                return;
+                            }
+                            const dot = document.getElementById('gmailStatusDot');
+                            dot.classList.remove('bg-slate-300');
+                            dot.classList.add('bg-emerald-500');
+                            dot.title = 'Gmail Connected';
+                            scanAllInboxMessages(resp.access_token, finalQuery);
+                        }
+                    });
+                    tokenClient.requestAccessToken({ prompt: '' });
+                } catch (err) {
+                    statusEl.textContent = 'OAuth initialization failed: ' + err.message;
+                    statusEl.className = 'text-xs text-rose-600 font-semibold';
+                }
+            }
+
+            async function scanAllInboxMessages(accessToken, query) {
+                const progressBox = document.getElementById('oauthProgressContainer');
+                const progressText = document.getElementById('oauthProgressText');
+                const progressBar = document.getElementById('oauthProgressBar');
+                const scannedEl = document.getElementById('oauthScannedCount');
+                const foundEl = document.getElementById('oauthFoundCount');
+                const statusEl = document.getElementById('oauthStatusMessage');
+                const scanBtn = document.getElementById('startOAuthScanBtn');
+
+                if (activeAbortController) {
+                    activeAbortController.abort();
+                }
+                activeAbortController = new AbortController();
+                const signal = activeAbortController.signal;
+
+                progressBox.classList.remove('hidden');
+                progressBar.style.width = '5%';
+                scanBtn.disabled = true;
+                scanBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                statusEl.textContent = '';
+
+                try {
+                    let messageRefs = [];
+                    let pageToken = null;
+                    let pageCount = 1;
+
+                    // Loop through every nextPageToken from the very beginning of the inbox
+                    do {
+                        if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+                        progressText.textContent = 'Searching inbox history (Page ' + pageCount + ')...';
+
+                        const apiUrl = new URL('https://gmail.googleapis.com/gmail/v1/users/me/messages');
+                        apiUrl.searchParams.set('q', query);
+                        apiUrl.searchParams.set('maxResults', '500');
+                        apiUrl.searchParams.set('includeSpamTrash', 'false');
+                        if (pageToken) apiUrl.searchParams.set('pageToken', pageToken);
+
+                        const listResp = await fetch(apiUrl.toString(), {
+                            headers: { Authorization: 'Bearer ' + accessToken },
+                            signal: signal
+                        });
+
+                        if (!listResp.ok) {
+                            const errBody = await listResp.json().catch(function () { return {}; });
+                            throw new Error((errBody.error && errBody.error.message) || ('HTTP ' + listResp.status));
+                        }
+
+                        const listJson = await listResp.json();
+                        if (Array.isArray(listJson.messages)) {
+                            messageRefs = messageRefs.concat(listJson.messages);
+                        }
+                        foundEl.textContent = 'Matches found: ' + messageRefs.length;
+                        pageToken = listJson.nextPageToken || null;
+                        pageCount++;
+                        progressBar.style.width = Math.min(25, 5 + pageCount * 3) + '%';
+                    } while (pageToken);
+
+                    if (messageRefs.length === 0) {
+                        progressBox.classList.add('hidden');
+                        statusEl.textContent = 'No matching job emails found in your inbox.';
+                        statusEl.className = 'text-xs text-slate-600 font-medium';
+                        return;
+                    }
+
+                    // Fetch metadata in concurrent batches of 20
+                    const BATCH_SIZE = 20;
+                    const results = [];
+
+                    for (let i = 0; i < messageRefs.length; i += BATCH_SIZE) {
+                        if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+
+                        const slice = messageRefs.slice(i, i + BATCH_SIZE);
+                        const batchResponses = await Promise.all(slice.map(async function (ref) {
+                            try {
+                                const msgUrl = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/' + ref.id + '?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date';
+                                const r = await fetch(msgUrl, {
+                                    headers: { Authorization: 'Bearer ' + accessToken },
+                                    signal: signal
+                                });
+                                return await r.json();
+                            } catch (e) {
+                                return null;
+                            }
+                        }));
+
+                        batchResponses.forEach(function (msg) {
+                            if (!msg || !msg.payload) return;
+                            const headers = msg.payload.headers || [];
+                            const subjH = headers.find(function (h) { return h.name.toLowerCase() === 'subject'; });
+                            const fromH = headers.find(function (h) { return h.name.toLowerCase() === 'from'; });
+                            const dateH = headers.find(function (h) { return h.name.toLowerCase() === 'date'; });
+
+                            let isoDate = getRelativeDate(0);
+                            if (dateH && dateH.value) {
+                                const parsedDt = new Date(dateH.value);
+                                if (!isNaN(parsedDt.getTime())) {
+                                    isoDate = parsedDt.toISOString().split('T')[0];
+                                }
+                            }
+
+                            results.push(classifyAndParseEmail({
+                                subject: subjH ? subjH.value : '',
+                                snippet: msg.snippet || '',
+                                from: fromH ? fromH.value : '',
+                                date: isoDate
+                            }));
+                        });
+
+                        const checked = Math.min(messageRefs.length, i + BATCH_SIZE);
+                        scannedEl.textContent = 'Emails checked: ' + checked + ' / ' + messageRefs.length;
+                        progressText.textContent = 'Reading & classifying email ' + checked + ' of ' + messageRefs.length + '...';
+                        progressBar.style.width = (25 + Math.round((checked / messageRefs.length) * 75)) + '%';
+                    }
+
+                    detectedCandidates = results.sort(function (a, b) {
+                        return new Date(b.dateApplied) - new Date(a.dateApplied);
+                    });
+
+                    progressBox.classList.add('hidden');
+                    statusEl.textContent = 'Scan complete! Found ' + detectedCandidates.length + ' job emails.';
+                    statusEl.className = 'text-xs text-emerald-600 font-semibold';
+                    renderDetectedList();
+                } catch (err) {
+                    progressBox.classList.add('hidden');
+                    if (err.name === 'AbortError') {
+                        statusEl.textContent = 'Scan cancelled.';
+                        statusEl.className = 'text-xs text-amber-700 font-medium';
+                    } else {
+                        statusEl.textContent = 'Gmail API error: ' + err.message;
+                        statusEl.className = 'text-xs text-rose-600 font-semibold';
+                    }
+                } finally {
+                    scanBtn.disabled = false;
+                    scanBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                    activeAbortController = null;
+                }
+            }
+
+            /**
+             * =========================================================================
+             * CSV EXPORT
+             * =========================================================================
+             */
+            function exportToCsv() {
+                if (applications.length === 0) {
+                    showToast('No applications to export');
+                    return;
+                }
+                const headers = ['Company', 'Role', 'Status', 'Date Applied', 'Source', 'Location', 'URL', 'Notes'];
+                const rows = applications.map(function (a) {
+                    return [a.company, a.role, a.status, a.dateApplied, a.source, a.location || '', a.link || '', a.notes || '']
+                        .map(function (val) {
+                            return '"' + String(val).replace(/"/g, '""') + '"';
+                        })
+                        .join(',');
+                });
+                const csvContent = [headers.join(',')].concat(rows).join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'careerpulse-applications-' + getRelativeDate(0) + '.csv';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast('Exported ' + applications.length + ' applications to CSV');
+            }
+
+            /**
+             * =========================================================================
+             * EVENT DELEGATION & INITIALIZATION
+             * =========================================================================
+             */
+            function bindEvents() {
+                // Global click delegation for all [data-action] buttons
+                document.addEventListener('click', function (e) {
+                    const actionEl = e.target.closest('[data-action]');
+                    if (!actionEl) return;
+                    const action = actionEl.getAttribute('data-action');
+
+                    if (action === 'open-add-modal') {
+                        openAddModal();
+                    } else if (action === 'close-job-modal') {
+                        closeJobModal();
+                    } else if (action === 'open-gmail-modal') {
+                        openGmailModal();
+                    } else if (action === 'close-gmail-modal') {
+                        closeGmailModal();
+                    } else if (action === 'export-csv') {
+                        exportToCsv();
+                    } else if (action === 'set-filter') {
+                        currentFilter = actionEl.getAttribute('data-filter') || 'ALL';
+                        document.querySelectorAll('.filter-pill').forEach(function (pill) {
+                            if (pill.getAttribute('data-filter') === currentFilter) {
+                                pill.className = 'filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition';
+                            } else {
+                                pill.className = 'filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+                            }
+                        });
+                        renderApplications();
+                    } else if (action === 'set-view') {
+                        viewMode = actionEl.getAttribute('data-view') || 'table';
+                        const tBtn = document.getElementById('viewTableBtn');
+                        const bBtn = document.getElementById('viewBoardBtn');
+                        if (viewMode === 'table') {
+                            tBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
+                            bBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+                        } else {
+                            bBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
+                            tBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+                        }
+                        renderApplications();
+                    } else if (action === 'ask-clear-all') {
+                        document.getElementById('clearConfirmBanner').classList.remove('hidden');
+                    } else if (action === 'cancel-clear-all') {
+                        document.getElementById('clearConfirmBanner').classList.add('hidden');
+                    } else if (action === 'confirm-clear-all') {
+                        applications = [];
+                        saveApplications();
+                        renderAll();
+                        document.getElementById('clearConfirmBanner').classList.add('hidden');
+                        showToast('Cleared all applications');
+                    } else if (action === 'edit-app') {
+                        openEditModal(actionEl.getAttribute('data-id'));
+                    } else if (action === 'delete-app') {
+                        const delId = actionEl.getAttribute('data-id');
+                        const target = applications.find(function (a) { return a.id === delId; });
+                        applications = applications.filter(function (a) { return a.id !== delId; });
+                        saveApplications();
+                        renderAll();
+                        if (target) showToast('Removed ' + target.company);
+                    } else if (action === 'switch-gmail-tab') {
+                        switchGmailTab(actionEl.getAttribute('data-tab'));
+                    } else if (action === 'reset-gmail-query') {
+                        document.getElementById('gmailQueryTextarea').value = DEFAULT_GMAIL_QUERY;
+                        showToast('Restored default Gmail search query');
+                    } else if (action === 'start-oauth-scan') {
+                        startLiveGmailOAuthScan();
+                    } else if (action === 'cancel-oauth-scan') {
+                        if (activeAbortController) {
+                            activeAbortController.abort();
+                        }
+                    } else if (action === 'parse-pasted-emails') {
+                        const raw = document.getElementById('pasteEmailsTextarea').value.trim();
+                        if (!raw) {
+                            showToast('Paste at least one email snippet first');
+                            return;
+                        }
+                        const blocks = raw.split('---').map(function (b) { return b.trim(); }).filter(Boolean);
+                        detectedCandidates = blocks.map(function (block) {
+                            const lines = block.split('\n');
+                            const firstLine = lines[0] || '';
+                            const subj = firstLine.toLowerCase().startsWith('subject:')
+                                ? firstLine.slice(8).trim()
+                                : firstLine.trim();
+                            const snip = lines.slice(1).join(' ').trim();
+                            return classifyAndParseEmail({
+                                subject: subj,
+                                snippet: snip,
+                                date: getRelativeDate(0)
+                            });
+                        });
+                        renderDetectedList();
+                        showToast('Parsed ' + detectedCandidates.length + ' email(s)');
+                    } else if (action === 'run-demo-scan') {
+                        detectedCandidates = SAMPLE_DEMO_EMAILS.map(function (m) {
+                            return classifyAndParseEmail(m);
+                        });
+                        const dot = document.getElementById('gmailStatusDot');
+                        dot.classList.remove('bg-slate-300');
+                        dot.classList.add('bg-emerald-500');
+                        renderDetectedList();
+                        showToast('Scanned 6 sample inbox emails');
+                    } else if (action === 'toggle-all-detected') {
+                        const anyUnchecked = detectedCandidates.some(function (c) { return !c.selected; });
+                        detectedCandidates.forEach(function (c) { c.selected = anyUnchecked; });
+                        renderDetectedList();
+                    } else if (action === 'import-selected-detected') {
+                        importSelectedCandidates();
+                    }
+                });
+
+                // Global change delegation for dropdowns and checkboxes
+                document.addEventListener('change', function (e) {
+                    const target = e.target;
+                    const action = target.getAttribute('data-action');
+                    if (!action) return;
+
+                    if (action === 'change-app-status') {
+                        const id = target.getAttribute('data-id');
+                        const app = applications.find(function (a) { return a.id === id; });
+                        if (app) {
+                            app.status = target.value;
+                            saveApplications();
+                            renderAll();
+                            showToast('Updated ' + app.company + ' → ' + app.status);
+                        }
+                    } else if (action === 'toggle-detected-item') {
+                        const idx = Number(target.getAttribute('data-index'));
+                        if (detectedCandidates[idx]) {
+                            detectedCandidates[idx].selected = target.checked;
+                        }
+                    } else if (action === 'change-detected-status') {
+                        const idx = Number(target.getAttribute('data-index'));
+                        if (detectedCandidates[idx]) {
+                            detectedCandidates[idx].status = target.value;
+                            renderDetectedList();
+                        }
+                    }
+                });
+
+                // Search input listener
+                document.getElementById('searchInput').addEventListener('input', function (e) {
+                    searchQuery = e.target.value.trim();
+                    renderApplications();
+                });
+
+                // Add / Edit form submission
+                document.getElementById('jobForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const existingId = document.getElementById('jobIdInput').value;
+                    const payload = {
+                        company: document.getElementById('companyInput').value.trim(),
+                        role: document.getElementById('roleInput').value.trim(),
+                        status: document.getElementById('statusInput').value,
+                        dateApplied: document.getElementById('dateInput').value,
+                        location: document.getElementById('locationInput').value.trim(),
+                        link: document.getElementById('linkInput').value.trim(),
+                        notes: document.getElementById('notesInput').value.trim()
+                    };
+
+                    if (existingId) {
+                        const idx = applications.findIndex(function (a) { return a.id === existingId; });
+                        if (idx !== -1) {
+                            applications[idx] = Object.assign({}, applications[idx], payload);
+                            showToast('Updated ' + payload.company);
+                        }
+                    } else {
+                        applications.unshift(Object.assign({
+                            id: generateId(),
+                            source: 'Manual'
+                        }, payload));
+                        showToast('Added ' + payload.company + ' (' + payload.status + ')');
+                    }
+
+                    saveApplications();
+                    renderAll();
+                    closeJobModal();
+                });
+
+                // Close modals when clicking backdrop
+                document.getElementById('jobModal').addEventListener('click', function (e) {
+                    if (e.target === e.currentTarget) closeJobModal();
+                });
+                document.getElementById('gmailModal').addEventListener('click', function (e) {
+                    if (e.target === e.currentTarget) closeGmailModal();
+                });
+            }
+
+            function init() {
+                loadApplications();
+                bindEvents();
+                renderAll();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
